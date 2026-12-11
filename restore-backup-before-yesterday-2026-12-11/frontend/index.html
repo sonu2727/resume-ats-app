@@ -1,0 +1,1874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resume ATS Screener</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <!-- Top Navbar -->
+  <nav class="bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center">
+    <div class="flex items-center gap-2">
+      <span class="bg-indigo-600 text-white font-bold px-2.5 py-1 rounded-lg text-sm">ATS</span>
+      <h1 class="text-lg font-bold text-slate-900">Resume Screening &amp; Skill Matcher</h1>
+    </div>
+    <div id="navUserSection" class="hidden flex items-center gap-4">
+      <span id="userBadge" class="text-sm text-slate-600 font-medium"></span>
+      <button type="button" onclick="logout()" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-medium">
+        Logout
+      </button>
+    </div>
+  </nav>
+
+  <!-- AUTHENTICATION SECTION (LOGIN / SIGNUP) -->
+  <main id="authView" class="max-w-md mx-auto mt-14 bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+    <div id="authTabs" class="flex border-b border-slate-200 mb-6">
+      <button type="button" id="tabLogin" onclick="switchAuthTab('login')" class="w-1/2 pb-3 text-center font-semibold border-b-2 border-indigo-600 text-indigo-600">
+        Login
+      </button>
+      <button type="button" id="tabSignup" onclick="switchAuthTab('signup')" class="w-1/2 pb-3 text-center font-semibold text-slate-500">
+        Sign Up
+      </button>
+    </div>
+
+    <div id="authError" class="hidden mb-4 p-3 rounded-lg bg-red-50 text-red-700 text-sm"></div>
+
+    <form id="authForm" onsubmit="handleAuth(event)" class="space-y-4">
+      <div id="signupFields" class="hidden space-y-4">
+        <div>
+          <label for="fullName" class="block text-sm font-medium mb-1">Full Name</label>
+          <input type="text" id="fullName" placeholder="e.g., Priya Sharma" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <div>
+        <label for="role" class="block text-sm font-medium mb-1">Account Role</label>
+        <select id="role" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+          <option value="recruiter">Recruiter / HR (View all candidate scans)</option>
+          <option value="candidate">Candidate (View my own scans)</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="email" class="block text-sm font-medium mb-1">Email</label>
+        <input type="email" id="email" required placeholder="you@example.com" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+      </div>
+
+      <div>
+        <label for="password" class="block text-sm font-medium mb-1">Password</label>
+        <div class="relative">
+          <input
+            type="password"
+            id="password"
+            required
+            placeholder="••••••••"
+            class="w-full border border-slate-300 rounded-lg pl-3 pr-10 py-2 text-sm"
+          />
+          <button
+            type="button"
+            id="togglePasswordBtn"
+            onclick="togglePasswordVisibility()"
+            aria-label="Show password"
+            title="Show password"
+            class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-slate-700 focus:outline-none"
+          >
+            <!-- Eye icon (shown when password is hidden) -->
+            <svg id="eyeOpenIcon" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            <!-- Eye-slash icon (shown when password is visible) -->
+            <svg id="eyeClosedIcon" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" id="authSubmitBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">
+        Login
+      </button>
+      <button type="button" id="forgotPasswordLink" onclick="showForgotPasswordView()" class="w-full text-sm text-indigo-600 hover:text-indigo-800 font-medium">
+        Forgot password?
+      </button>
+    </form>
+
+    <div id="googleSeparator" class="my-6 flex items-center gap-3">
+      <div class="h-px bg-slate-200 flex-1"></div>
+      <span class="text-xs font-medium text-slate-400 uppercase">or</span>
+      <div class="h-px bg-slate-200 flex-1"></div>
+    </div>
+
+    <div id="googleBtnContainer" class="flex justify-center"></div>
+
+    <section id="forgotPasswordPanel" class="hidden space-y-4">
+      <h2 class="text-lg font-semibold text-slate-900">Reset your password</h2>
+      <p class="text-sm text-slate-600">Enter your account email. If an account exists, we’ll email you a one-time reset link.</p>
+      <form onsubmit="handleForgotPassword(event)" class="space-y-3">
+        <label for="resetEmail" class="sr-only">Account email</label>
+        <input type="email" id="resetEmail" required placeholder="you@example.com" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg text-sm">Send reset link</button>
+      </form>
+      <div id="forgotPasswordMessage" class="hidden p-3 rounded-lg text-sm"></div>
+      <button type="button" onclick="showLoginView()" class="w-full text-sm text-indigo-600 hover:text-indigo-800 font-medium">Back to login</button>
+    </section>
+
+    <section id="resetPasswordPanel" class="hidden space-y-4">
+      <h2 class="text-lg font-semibold text-slate-900">Choose a new password</h2>
+      <p class="text-sm text-slate-600">Use at least 8 characters. This link expires after 30 minutes and can only be used once.</p>
+      <form onsubmit="handleResetPassword(event)" class="space-y-3">
+        <label for="newPassword" class="sr-only">New password</label>
+        <input type="password" id="newPassword" required minlength="8" autocomplete="new-password" placeholder="New password" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <label for="confirmNewPassword" class="sr-only">Confirm new password</label>
+        <input type="password" id="confirmNewPassword" required minlength="8" autocomplete="new-password" placeholder="Confirm new password" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg text-sm">Update password</button>
+      </form>
+      <div id="resetPasswordMessage" class="hidden p-3 rounded-lg text-sm"></div>
+      <button type="button" onclick="showLoginView()" class="w-full text-sm text-indigo-600 hover:text-indigo-800 font-medium">Back to login</button>
+    </section>
+  </main>
+
+  <!-- DASHBOARD SECTION -->
+  <main id="dashboardView" class="hidden max-w-6xl mx-auto px-6 py-8 space-y-8">
+
+    <!-- Scanner Form + Results Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+      <!-- Left: Upload & Compare Form -->
+      <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+        <h2 class="text-lg font-bold mb-4">1. Upload Resume(s) &amp; Job Description</h2>
+
+        <div id="scanError" class="hidden mb-4 p-3 rounded-lg bg-red-50 text-red-700 text-sm"></div>
+
+        <form id="scanForm" onsubmit="handleScan(event)" class="space-y-5">
+          <!-- Resume File(s) -->
+          <div>
+            <label for="resumeFile" class="block text-sm font-semibold mb-1">Upload Resume(s) (.pdf, .docx, .txt)</label>
+            <input
+              type="file"
+              id="resumeFile"
+              accept=".pdf,.docx,.txt"
+              multiple
+              required
+              onchange="updateSelectedFileHint()"
+              class="w-full text-sm border border-slate-300 rounded-lg p-2 bg-slate-50"
+            />
+            <p id="selectedFilesHint" class="text-xs text-slate-500 mt-1">
+              Select 1 resume for single screening or multiple resumes for Strong / Medium / Weak ranking.
+            </p>
+          </div>
+
+          <!-- JD Input Toggle -->
+          <div>
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-sm font-semibold">Job Description Input Mode</span>
+              <div class="inline-flex rounded-lg bg-slate-100 p-1 text-xs font-medium">
+                <button type="button" id="btnJdText" onclick="setJdMode('text')" class="px-3 py-1 rounded-md bg-white shadow-sm text-indigo-600">
+                  Paste Text
+                </button>
+                <button type="button" id="btnJdFile" onclick="setJdMode('file')" class="px-3 py-1 rounded-md text-slate-600">
+                  Upload File
+                </button>
+              </div>
+            </div>
+
+            <!-- Paste Text Area -->
+            <div id="jdTextWrapper">
+              <label for="jdText" class="sr-only">Job Description Text</label>
+              <textarea id="jdText" rows="5" placeholder="Paste the full job description and required skills here..." class="w-full border border-slate-300 rounded-lg p-3 text-sm"></textarea>
+            </div>
+
+            <!-- File Upload Area -->
+            <div id="jdFileWrapper" class="hidden">
+              <label for="jdFile" class="sr-only">Job Description File</label>
+              <input type="file" id="jdFile" accept=".pdf,.docx,.txt" class="w-full text-sm border border-slate-300 rounded-lg p-2 bg-slate-50" />
+            </div>
+          </div>
+
+          <!-- Pass Threshold Slider -->
+          <div>
+            <div class="flex justify-between text-sm font-semibold mb-1">
+              <label for="passThreshold">Minimum Passing Score Threshold</label>
+              <span id="thresholdValue" class="text-indigo-600">70%</span>
+            </div>
+            <input
+              type="range"
+              id="passThreshold"
+              min="30"
+              max="95"
+              step="1"
+              value="70"
+              class="w-full accent-indigo-600 cursor-pointer"
+            />
+          </div>
+
+          <button type="submit" id="scanBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">
+            Analyze &amp; Compare Resume
+          </button>
+        </form>
+      </section>
+
+      <!-- Right: Live Scan Result Slider -->
+      <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <h2 class="text-lg font-bold">2. Screening Result</h2>
+            <div id="sliderControls" class="hidden flex items-center gap-2">
+              <span id="sliderCounter" class="text-xs font-semibold text-slate-500 mr-1">1 / 1</span>
+              <button
+                type="button"
+                id="prevResultBtn"
+                onclick="stepResultSlide(-1)"
+                class="px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+              >
+                &larr; Prev
+              </button>
+              <button
+                type="button"
+                id="nextResultBtn"
+                onclick="stepResultSlide(1)"
+                class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40"
+              >
+                Next &rarr;
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Jump Pills for Multiple Resumes -->
+          <div id="resultPillsBar" class="hidden flex items-center gap-1.5 overflow-x-auto pb-2 mb-4 border-b border-slate-100"></div>
+
+          <div id="emptyResultState" class="text-center py-16 text-slate-400 text-sm">
+            Upload a resume and job description to view match score, skills breakdown, and Pass/Reject status.
+          </div>
+
+          <div id="resultContent" class="hidden space-y-5">
+            <!-- Header: Candidate + Status Badge -->
+            <div class="flex justify-between items-start gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <h3 id="resCandidate" class="text-xl font-bold text-slate-900"></h3>
+                <p id="resRole" class="text-sm text-slate-500"></p>
+                <p id="resFileTag" class="text-xs text-slate-400 mt-0.5"></p>
+              </div>
+              <div class="flex flex-col items-end gap-1.5 shrink-0">
+                <span id="resStatusBadge" class="px-4 py-1.5 rounded-full text-sm font-bold"></span>
+                <span id="resTierBadge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-bold"></span>
+              </div>
+            </div>
+
+            <!-- Score Bar -->
+            <div>
+              <div class="flex justify-between text-sm font-semibold mb-1">
+                <span>Evidence-Based Role Match</span>
+                <span id="resScoreText"></span>
+              </div>
+              <div class="w-full bg-slate-100 rounded-full h-3">
+                <div id="resScoreBar" class="h-3 rounded-full transition-all duration-500"></div>
+              </div>
+              <p id="resExp" class="text-xs text-slate-500 mt-1"></p>
+            </div>
+
+            <!-- Matched Skills -->
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-2">Matched Skills</h4>
+              <div id="resMatchedSkills" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-amber-700 mb-2">Partial Evidence</h4>
+              <div id="resPartialSkills" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- Missing Skills -->
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-rose-700 mb-2">Missing Skills</h4>
+              <div id="resMissingSkills" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- AI Feedback -->
+            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Recruiter Summary</h4>
+              <p id="resFeedback" class="text-sm text-slate-700 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Separate Recruiter-Only Tailored Interview Questions Section -->
+    <section id="interviewQuestionsSection" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Tailored Interview Questions</h2>
+          <p id="interviewQuestionsSubtitle" class="text-xs text-slate-500 mt-0.5">
+            Python interview bank: beginner to advanced, with topic labels
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            id="moreQuestionsBtn"
+            onclick="generateMoreInterviewQuestions()"
+            class="hidden px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white transition"
+          >
+            More Questions
+          </button>
+          <button
+            type="button"
+            id="copyQuestionsBtn"
+            onclick="copyInterviewQuestions()"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition"
+          >
+            Copy Questions
+          </button>
+        </div>
+      </div>
+
+      <div id="interviewQuestionsEmpty" class="hidden text-xs text-slate-500">
+        No interview questions available for this scan yet.
+      </div>
+      <p id="moreQuestionsStatus" class="hidden text-sm rounded-lg px-3 py-2"></p>
+
+      <div id="interviewQuestionsLevels" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Basic Level -->
+        <div class="border border-emerald-200 bg-emerald-50/30 rounded-xl p-4 space-y-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-800">Basic</h3>
+          <div id="questionsBasicList" class="space-y-2.5 text-sm"></div>
+        </div>
+
+        <!-- Intermediate Level -->
+        <div class="border border-amber-200 bg-amber-50/30 rounded-xl p-4 space-y-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-amber-800">Intermediate</h3>
+          <div id="questionsIntermediateList" class="space-y-2.5 text-sm"></div>
+        </div>
+
+        <!-- Advanced Level -->
+        <div class="border border-indigo-200 bg-indigo-50/30 rounded-xl p-4 space-y-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-800">Advanced</h3>
+          <div id="questionsAdvancedList" class="space-y-2.5 text-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bulk Candidate Tier Results (Strong / Medium / Weak) -->
+    <section id="bulkResultsSection" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-6">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <div>
+          <h2 class="text-lg font-bold">Bulk Screening Breakdown (Strong / Medium / Weak)</h2>
+          <p id="bulkTierLegend" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <div id="bulkCounts" class="flex flex-wrap gap-2 text-xs font-semibold"></div>
+      </div>
+
+      <div id="bulkErrorsBox" class="hidden p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs"></div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Strong Candidates -->
+        <div class="border border-emerald-200 bg-emerald-50/40 rounded-xl p-4">
+          <h3 class="text-sm font-bold text-emerald-800 mb-3">Strong Candidates</h3>
+          <div id="tierStrongList" class="space-y-3 text-xs"></div>
+        </div>
+
+        <!-- Medium Candidates -->
+        <div class="border border-amber-200 bg-amber-50/40 rounded-xl p-4">
+          <h3 class="text-sm font-bold text-amber-800 mb-3">Medium Candidates</h3>
+          <div id="tierMediumList" class="space-y-3 text-xs"></div>
+        </div>
+
+        <!-- Weak Candidates -->
+        <div class="border border-rose-200 bg-rose-50/40 rounded-xl p-4">
+          <h3 class="text-sm font-bold text-rose-800 mb-3">Weak Candidates</h3>
+          <div id="tierWeakList" class="space-y-3 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Previous Persons History Table -->
+    <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+      <div class="flex flex-wrap justify-between items-center gap-3">
+        <h2 class="text-lg font-bold">Previous Screened Candidates</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Download Dropdown Menu -->
+          <div class="relative inline-block text-left" id="downloadDropdownWrapper">
+            <button
+              type="button"
+              onclick="toggleDownloadDropdown(event)"
+              class="inline-flex items-center gap-1.5 text-sm bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 rounded-lg font-medium"
+            >
+              <span>Download Unique</span>
+              <span class="text-xs">&#9662;</span>
+            </button>
+
+            <div
+              id="downloadDropdownMenu"
+              class="hidden absolute right-0 mt-2 w-72 bg-white border border-slate-200 rounded-xl shadow-lg p-3 z-30 space-y-3"
+            >
+              <div>
+                <label for="downloadScope" class="block text-xs font-semibold text-slate-600 mb-1">Candidate Group (Unique Only)</label>
+                <select id="downloadScope" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+                  <option value="ALL">All Unique (Current Filter)</option>
+                  <option value="PASS">Unique PASS Candidates</option>
+                  <option value="REJECT">Unique REJECT Candidates</option>
+                </select>
+              </div>
+
+              <div class="border-t border-slate-100 pt-2 space-y-1">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-1 mb-1">Choose File Format</p>
+                <button
+                  type="button"
+                  onclick="exportUniqueCandidates('csv')"
+                  class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 flex justify-between items-center"
+                >
+                  <span>CSV Spreadsheet</span>
+                  <span class="text-[11px] text-slate-400">.csv</span>
+                </button>
+                <button
+                  type="button"
+                  onclick="exportUniqueCandidates('excel')"
+                  class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 flex justify-between items-center"
+                >
+                  <span>Excel Workbook</span>
+                  <span class="text-[11px] text-slate-400">.xls</span>
+                </button>
+                <button
+                  type="button"
+                  onclick="exportUniqueCandidates('notepad')"
+                  class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100 flex justify-between items-center"
+                >
+                  <span>Notepad Text</span>
+                  <span class="text-[11px] text-slate-400">.txt</span>
+                </button>
+                <button
+                  type="button"
+                  onclick="exportUniqueCandidates('word')"
+                  class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-700 flex justify-between items-center"
+                >
+                  <span>Word Document</span>
+                  <span class="text-[11px] text-slate-400">.doc</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" onclick="clearHistory()" class="text-sm text-rose-600 hover:underline font-medium ml-1">
+            Delete History
+          </button>
+        </div>
+      </div>
+
+      <!-- Search & Status/Tier Filter Bar -->
+      <div class="flex flex-col sm:flex-row gap-3">
+        <label for="historySearch" class="sr-only">Search candidates</label>
+        <input
+          type="text"
+          id="historySearch"
+          oninput="renderFilteredHistory()"
+          placeholder="Search by candidate name or target role..."
+          class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm"
+        />
+        <label for="historyFilter" class="sr-only">Filter candidates</label>
+        <select
+          id="historyFilter"
+          onchange="renderFilteredHistory()"
+          class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"
+        >
+          <option value="ALL">All Candidates</option>
+          <option value="PASS">Status: PASS</option>
+          <option value="REJECT">Status: REJECT</option>
+          <option value="Strong">Tier: Strong (&gt;= threshold)</option>
+          <option value="Medium">Tier: Medium (threshold - 20%)</option>
+          <option value="Weak">Tier: Weak (&lt; threshold - 20%)</option>
+        </select>
+      </div>
+
+      <div id="historyError" class="hidden p-3 rounded-lg bg-red-50 text-red-700 text-sm"></div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500">
+              <th class="py-3 px-3">Candidate</th>
+              <th class="py-3 px-3">Target Role</th>
+              <th class="py-3 px-3">Work Experience</th>
+              <th class="py-3 px-3">Score</th>
+              <th class="py-3 px-3">Status</th>
+              <th class="py-3 px-3">Matched Skills</th>
+              <th class="py-3 px-3">Missing Skills</th>
+              <th class="py-3 px-3">Date</th>
+              <th class="py-3 px-3">Action</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+<script>
+    const API_BASE = "http://127.0.0.1:8000";
+    const GOOGLE_CLIENT_ID = "8404566843-u5ho35vkgbka7i2g8o39te2lj2p504jt.apps.googleusercontent.com";
+
+    let authMode = "login";
+    let jdMode = "text";
+    let resultSlides = [];
+    let currentSlideIndex = 0;
+    let historyRows = [];
+    let passwordResetToken = null;
+    let resetRedirectTimer = null;
+    let activeInterviewQuestions = { basic: [], intermediate: [], advanced: [] };
+    let activeInterviewCandidateName = "";
+    let activeInterviewScanId = null;
+    let isGeneratingMoreInterviewQuestions = false;
+    let showAllInterviewQuestions = false;
+    const interviewQuestionPreviewLimit = 8;
+
+    function getCurrentUserRole() {
+      try {
+        const storedUser = JSON.parse(localStorage.getItem("ats_user") || "null");
+        const role = String(storedUser?.role || "").trim().toLowerCase();
+        const compactRole = role.replace(/[^a-z0-9]/g, "");
+        return ["recruiter", "hr", "humanresources", "recruiterhr", "hrrecruiter"].includes(compactRole)
+          ? "recruiter"
+          : compactRole === "candidate" ? "candidate" : "";
+      } catch {
+        return "";
+      }
+    }
+
+    function isRecruiterRole(role = getCurrentUserRole()) {
+      const compactRole = String(role || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+      return ["recruiter", "hr", "humanresources", "recruiterhr", "hrrecruiter"].includes(compactRole);
+    }
+
+    function setResetFormLocked(locked) {
+      const newPassEl = document.getElementById("newPassword");
+      const confirmPassEl = document.getElementById("confirmNewPassword");
+      const resetPanel = document.getElementById("resetPasswordPanel");
+      const submitBtn = resetPanel ? resetPanel.querySelector('button[type="submit"]') : null;
+
+      if (newPassEl) newPassEl.disabled = locked;
+      if (confirmPassEl) confirmPassEl.disabled = locked;
+      if (submitBtn) {
+        submitBtn.disabled = locked;
+        submitBtn.classList.toggle("hidden", locked);
+      }
+    }
+
+    function showLoginOnlyScreen() {
+      document.getElementById("dashboardView")?.classList.add("hidden");
+      document.getElementById("navUserSection")?.classList.add("hidden");
+      document.getElementById("authView")?.classList.remove("hidden");
+      showAuthSubview("login");
+    }
+
+    function showAuthSubview(view) {
+      const isLogin = view === "login";
+      const isForgot = view === "forgot";
+      const isReset = view === "reset";
+      document.getElementById("authTabs").classList.toggle("hidden", !isLogin);
+      document.getElementById("authForm").classList.toggle("hidden", !isLogin);
+      document.getElementById("googleSeparator").classList.toggle("hidden", !isLogin);
+      document.getElementById("googleBtnContainer").classList.toggle("hidden", !isLogin);
+      document.getElementById("forgotPasswordPanel").classList.toggle("hidden", !isForgot);
+      document.getElementById("resetPasswordPanel").classList.toggle("hidden", !isReset);
+      document.getElementById("authError").classList.add("hidden");
+
+      if (isReset) {
+        setResetFormLocked(!passwordResetToken);
+      }
+    }
+
+    function showForgotPasswordView() {
+      if (resetRedirectTimer) {
+        clearTimeout(resetRedirectTimer);
+        resetRedirectTimer = null;
+      }
+      document.getElementById("resetEmail").value = document.getElementById("email").value.trim();
+      document.getElementById("forgotPasswordMessage").classList.add("hidden");
+      showAuthSubview("forgot");
+    }
+
+    function showLoginView() {
+      if (resetRedirectTimer) {
+        clearTimeout(resetRedirectTimer);
+        resetRedirectTimer = null;
+      }
+      passwordResetToken = null;
+      setResetFormLocked(true);
+      history.replaceState(null, "", location.pathname + location.search);
+      showAuthSubview("login");
+    }
+
+    async function handleForgotPassword(event) {
+      event.preventDefault();
+      const message = document.getElementById("forgotPasswordMessage");
+      message.className = "hidden p-3 rounded-lg text-sm";
+      try {
+        const response = await fetch(`${API_BASE}/auth/forgot-password`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: document.getElementById("resetEmail").value.trim() }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Could not request a password reset.");
+        message.innerText = data.message;
+        message.className = "p-3 rounded-lg text-sm bg-green-50 text-green-700";
+      } catch (error) {
+        message.innerText = error.message;
+        message.className = "p-3 rounded-lg text-sm bg-red-50 text-red-700";
+      }
+    }
+
+    async function handleResetPassword(event) {
+      event.preventDefault();
+      const message = document.getElementById("resetPasswordMessage");
+      message.className = "hidden p-3 rounded-lg text-sm";
+
+      if (!passwordResetToken) {
+        message.innerText = "This reset link has already been used or is closed. Request a new one.";
+        message.className = "p-3 rounded-lg text-sm bg-red-50 text-red-700";
+        setResetFormLocked(true);
+        return;
+      }
+
+      const newPassword = document.getElementById("newPassword").value;
+      if (newPassword !== document.getElementById("confirmNewPassword").value) {
+        message.innerText = "The passwords do not match.";
+        message.className = "p-3 rounded-lg text-sm bg-red-50 text-red-700";
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE}/auth/reset-password`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: passwordResetToken, new_password: newPassword }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Could not reset the password.");
+
+        passwordResetToken = null;
+        document.getElementById("newPassword").value = "";
+        document.getElementById("confirmNewPassword").value = "";
+        setResetFormLocked(true);
+        history.replaceState(null, "", location.pathname + location.search);
+
+        message.innerText = "Password updated successfully. This reset link is now closed. You can now log in with your new password.";
+        message.className = "p-3 rounded-lg text-sm bg-green-50 text-green-700";
+
+        if (resetRedirectTimer) clearTimeout(resetRedirectTimer);
+        resetRedirectTimer = setTimeout(() => {
+          showLoginView();
+        }, 1800);
+      } catch (error) {
+        message.innerText = error.message;
+        message.className = "p-3 rounded-lg text-sm bg-red-50 text-red-700";
+      }
+    }
+
+    function syncThresholdLabel() {
+      const slider = document.getElementById("passThreshold");
+      const label = document.getElementById("thresholdValue");
+      if (slider && label) {
+        label.textContent = `${slider.value}%`;
+      }
+    }
+
+    function updateSelectedFileHint() {
+      const errBox = document.getElementById("scanError");
+      if (errBox) errBox.classList.add("hidden");
+
+      const input = document.getElementById("resumeFile");
+      const hint = document.getElementById("selectedFilesHint");
+      if (!input || !hint) return;
+      const count = input.files.length;
+      if (count > 1) {
+        hint.textContent = `${count} resumes selected — browse all results in the slider or grouped into Strong, Medium, and Weak tiers.`;
+      } else if (count === 1) {
+        hint.textContent = `1 resume selected: ${input.files[0].name}`;
+      } else {
+        hint.textContent = "Select 1 resume for single screening or multiple resumes for Strong / Medium / Weak ranking.";
+      }
+    }
+
+    function togglePasswordVisibility() {
+      const input = document.getElementById("password");
+      const btn = document.getElementById("togglePasswordBtn");
+      const eyeOpen = document.getElementById("eyeOpenIcon");
+      const eyeClosed = document.getElementById("eyeClosedIcon");
+      if (!input) return;
+
+      const showPlaintext = input.type === "password";
+      input.type = showPlaintext ? "text" : "password";
+
+      if (eyeOpen && eyeClosed) {
+        eyeOpen.classList.toggle("hidden", showPlaintext);
+        eyeClosed.classList.toggle("hidden", !showPlaintext);
+      }
+
+      if (btn) {
+        const label = showPlaintext ? "Hide password" : "Show password";
+        btn.setAttribute("aria-label", label);
+        btn.setAttribute("title", label);
+      }
+    }
+
+    function toggleDownloadDropdown(event) {
+      event.stopPropagation();
+      const menu = document.getElementById("downloadDropdownMenu");
+      if (menu) menu.classList.toggle("hidden");
+    }
+
+    document.addEventListener("click", (event) => {
+      const wrapper = document.getElementById("downloadDropdownWrapper");
+      const menu = document.getElementById("downloadDropdownMenu");
+      if (wrapper && menu && !wrapper.contains(event.target)) {
+        menu.classList.add("hidden");
+      }
+    });
+
+    function initGoogleSignIn() {
+      if (!window.google?.accounts?.id || !GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.startsWith("YOUR_")) {
+        return;
+      }
+
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleCredentialResponse,
+      });
+
+      const container = document.getElementById("googleBtnContainer");
+      if (container && !container.dataset.rendered) {
+        container.dataset.rendered = "1";
+        window.google.accounts.id.renderButton(container, {
+          theme: "outline",
+          size: "large",
+          text: "continue_with",
+          shape: "pill",
+          width: 320,
+        });
+      }
+    }
+
+    async function handleGoogleCredentialResponse(response) {
+      const errBox = document.getElementById("authError");
+      errBox.classList.add("hidden");
+
+      if (!response?.credential) {
+        errBox.innerText = "Google sign-in did not return a credential.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      const selectedRole = document.getElementById("role")?.value || "recruiter";
+
+      try {
+        const res = await fetch(`${API_BASE}/auth/google`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            credential: response.credential,
+            role: selectedRole,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Google authentication failed");
+
+        localStorage.setItem("ats_token", data.access_token);
+        localStorage.setItem("ats_user", JSON.stringify(data.user));
+        showDashboard(data.user);
+      } catch (err) {
+        errBox.innerText = err.message;
+        errBox.classList.remove("hidden");
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const fragment = new URLSearchParams(location.hash.slice(1));
+      passwordResetToken = fragment.get("reset_token");
+      if (passwordResetToken) {
+        history.replaceState(null, "", location.pathname + location.search);
+        showAuthSubview("reset");
+      } else {
+        showLoginOnlyScreen();
+      }
+
+      const slider = document.getElementById("passThreshold");
+      if (slider) {
+        slider.addEventListener("input", syncThresholdLabel);
+        slider.addEventListener("change", syncThresholdLabel);
+        syncThresholdLabel();
+      }
+
+      initGoogleSignIn();
+      const googleInitTimer = setInterval(() => {
+        if (window.google?.accounts?.id) {
+          clearInterval(googleInitTimer);
+          initGoogleSignIn();
+        }
+      }, 200);
+      setTimeout(() => clearInterval(googleInitTimer), 5000);
+    });
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      document.getElementById("authError").classList.add("hidden");
+      const passInput = document.getElementById("password");
+      if (passInput && passInput.type !== "password") {
+        togglePasswordVisibility();
+      }
+      const isSignup = mode === "signup";
+      document.getElementById("forgotPasswordLink").classList.toggle("hidden", isSignup);
+      document.getElementById("signupFields").classList.toggle("hidden", !isSignup);
+      document.getElementById("authSubmitBtn").innerText = isSignup ? "Create Account" : "Login";
+      document.getElementById("tabLogin").className = !isSignup
+        ? "w-1/2 pb-3 text-center font-semibold border-b-2 border-indigo-600 text-indigo-600"
+        : "w-1/2 pb-3 text-center font-semibold text-slate-500";
+      document.getElementById("tabSignup").className = isSignup
+        ? "w-1/2 pb-3 text-center font-semibold border-b-2 border-indigo-600 text-indigo-600"
+        : "w-1/2 pb-3 text-center font-semibold text-slate-500";
+    }
+
+    async function handleAuth(e) {
+      e.preventDefault();
+      const errBox = document.getElementById("authError");
+      errBox.classList.add("hidden");
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const role = document.getElementById("role")?.value || "recruiter";
+      const endpoint = authMode === "signup" ? "/signup" : "/login";
+
+      const payload = { email, password };
+      if (authMode === "signup") {
+        payload.full_name = document.getElementById("fullName").value.trim();
+        payload.role = role;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}${endpoint}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Authentication failed");
+
+        localStorage.setItem("ats_token", data.access_token);
+        localStorage.setItem("ats_user", JSON.stringify(data.user));
+        showDashboard(data.user);
+      } catch (err) {
+        errBox.innerText = err.message;
+        errBox.classList.remove("hidden");
+      }
+    }
+
+    function showDashboard(user) {
+      document.getElementById("authView").classList.add("hidden");
+      document.getElementById("dashboardView").classList.remove("hidden");
+      document.getElementById("navUserSection").classList.remove("hidden");
+      document.getElementById("userBadge").innerText = `${user.full_name} (${user.role.toUpperCase()})`;
+      loadHistory();
+    }
+
+    function logout() {
+      localStorage.removeItem("ats_token");
+      localStorage.removeItem("ats_user");
+      location.reload();
+    }
+
+    function setJdMode(mode) {
+      jdMode = mode;
+      document.getElementById("jdTextWrapper").classList.toggle("hidden", mode !== "text");
+      document.getElementById("jdFileWrapper").classList.toggle("hidden", mode !== "file");
+      document.getElementById("btnJdText").className = mode === "text"
+        ? "px-3 py-1 rounded-md bg-white shadow-sm text-indigo-600"
+        : "px-3 py-1 rounded-md text-slate-600";
+      document.getElementById("btnJdFile").className = mode === "file"
+        ? "px-3 py-1 rounded-md bg-white shadow-sm text-indigo-600"
+        : "px-3 py-1 rounded-md text-slate-600";
+    }
+
+    async function handleScan(e) {
+      e.preventDefault();
+      const errBox = document.getElementById("scanError");
+      const btn = document.getElementById("scanBtn");
+      errBox.classList.add("hidden");
+
+      const resumeInput = document.getElementById("resumeFile");
+      if (!resumeInput.files.length) return;
+
+      const isBulk = resumeInput.files.length > 1;
+      const thresholdVal = document.getElementById("passThreshold").value;
+      const formData = new FormData();
+
+      if (isBulk) {
+        for (const file of resumeInput.files) {
+          formData.append("resume_files", file);
+        }
+      } else {
+        formData.append("resume_file", resumeInput.files[0]);
+      }
+      formData.append("pass_threshold", thresholdVal);
+
+      if (jdMode === "text") {
+        formData.append("jd_text", document.getElementById("jdText").value);
+      } else {
+        const jdInput = document.getElementById("jdFile");
+        if (jdInput.files.length) {
+          formData.append("jd_file", jdInput.files[0]);
+        }
+      }
+
+      btn.disabled = true;
+      btn.innerText = isBulk ? `Analyzing ${resumeInput.files.length} Resumes...` : "Analyzing Resume...";
+
+      try {
+        const token = localStorage.getItem("ats_token");
+        const endpoint = isBulk ? "/scan-resumes/bulk" : "/scan-resume";
+        const res = await fetch(`${API_BASE}${endpoint}`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Scan failed");
+
+        if (isBulk) {
+          const allBulkCandidates = [
+            ...(data.strong || []),
+            ...(data.medium || []),
+            ...(data.weak || []),
+          ];
+          setResultSliderItems(allBulkCandidates, 0);
+          document.getElementById("bulkResultsSection").classList.remove("hidden");
+          renderBulkResults(data);
+        } else {
+          setResultSliderItems([data], 0);
+          document.getElementById("bulkResultsSection").classList.add("hidden");
+        }
+
+        await loadHistory();
+
+        resumeInput.value = "";
+        if (jdMode === "file") {
+          const jdFileInput = document.getElementById("jdFile");
+          if (jdFileInput) jdFileInput.value = "";
+        }
+        updateSelectedFileHint();
+      } catch (err) {
+        errBox.innerText = err.message;
+        errBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Analyze & Compare Resume";
+      }
+    }
+
+    function inspectCandidateInSlider(candidateObj) {
+      if (!candidateObj) return;
+      const existingIdx = resultSlides.findIndex(
+        item => (item.id && candidateObj.id && item.id === candidateObj.id) ||
+                ((item.candidate_name || "").toLowerCase() === (candidateObj.candidate_name || "").toLowerCase() &&
+                 Number(item.match_score) === Number(candidateObj.match_score))
+      );
+
+      if (existingIdx >= 0) {
+        const mergedItem = {
+          ...resultSlides[existingIdx],
+          ...candidateObj,
+          interview_questions: candidateObj.interview_questions ?? resultSlides[existingIdx].interview_questions,
+        };
+        const updatedSlides = [...resultSlides];
+        updatedSlides[existingIdx] = mergedItem;
+        setResultSliderItems(updatedSlides, existingIdx);
+      } else if (resultSlides.length > 0) {
+        const nextSlides = [...resultSlides, candidateObj];
+        setResultSliderItems(nextSlides, nextSlides.length - 1);
+      } else {
+        setResultSliderItems([candidateObj], 0);
+      }
+
+      document.getElementById("resultContent").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function setResultSliderItems(items, startIndex = 0) {
+      resultSlides = Array.isArray(items) ? items : [];
+      currentSlideIndex = Math.max(0, Math.min(startIndex, Math.max(0, resultSlides.length - 1)));
+
+      const controls = document.getElementById("sliderControls");
+      const pillsBar = document.getElementById("resultPillsBar");
+
+      if (!resultSlides.length) {
+        controls.classList.add("hidden");
+        pillsBar.classList.add("hidden");
+        document.getElementById("emptyResultState").classList.remove("hidden");
+        document.getElementById("resultContent").classList.add("hidden");
+        renderInterviewQuestionsSection(null);
+        return;
+      }
+
+      if (resultSlides.length > 1) {
+        controls.classList.remove("hidden");
+        pillsBar.classList.remove("hidden");
+      } else {
+        controls.classList.add("hidden");
+        pillsBar.classList.add("hidden");
+      }
+
+      renderActiveSlide();
+    }
+
+    function stepResultSlide(delta) {
+      if (!resultSlides.length) return;
+      const nextIdx = currentSlideIndex + delta;
+      if (nextIdx < 0 || nextIdx >= resultSlides.length) return;
+      currentSlideIndex = nextIdx;
+      renderActiveSlide();
+    }
+
+    function goToResultSlide(index) {
+      if (index < 0 || index >= resultSlides.length) return;
+      currentSlideIndex = index;
+      renderActiveSlide();
+    }
+
+    function renderActiveSlide() {
+      const data = resultSlides[currentSlideIndex];
+      if (!data) return;
+
+      const total = resultSlides.length;
+      document.getElementById("sliderCounter").innerText = `${currentSlideIndex + 1} / ${total}`;
+      document.getElementById("prevResultBtn").disabled = currentSlideIndex === 0;
+      document.getElementById("nextResultBtn").disabled = currentSlideIndex >= total - 1;
+
+      const pillsBar = document.getElementById("resultPillsBar");
+      if (total > 1) {
+        pillsBar.innerHTML = resultSlides.map((item, idx) => {
+          const active = idx === currentSlideIndex;
+          const label = item.candidate_name || item.filename || `Resume ${idx + 1}`;
+          return `
+            <button
+              type="button"
+              onclick="goToResultSlide(${idx})"
+              class="px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition ${
+                active
+                  ? "bg-indigo-600 text-white"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+              }"
+            >
+              ${idx + 1}. ${label} (${item.match_score}%)
+            </button>
+          `;
+        }).join("");
+      }
+
+      renderResult(data);
+    }
+
+    function renderTierCards(containerId, candidates, emptyText) {
+      const container = document.getElementById(containerId);
+      if (!candidates || !candidates.length) {
+        container.innerHTML = `<p class="text-slate-400">${emptyText}</p>`;
+        return;
+      }
+
+      container.innerHTML = candidates.map(c => `
+        <div
+          onclick='inspectCandidateInSlider(${JSON.stringify(c).replace(/'/g, "&#39;")})'
+          class="bg-white border border-slate-200 hover:border-indigo-400 rounded-lg p-3 space-y-1.5 shadow-sm cursor-pointer transition"
+        >
+          <div class="flex justify-between items-center gap-2">
+            <span class="font-bold text-slate-900 truncate">${c.candidate_name}</span>
+            <span class="font-bold text-indigo-600 shrink-0">${c.match_score}%</span>
+          </div>
+          <p class="text-slate-500 truncate">${c.job_title} · ${c.experience_summary || "N/A"}</p>
+          <p class="text-emerald-700 truncate"><strong>Matched:</strong> ${(c.matched_skills || []).join(", ") || "None"}</p>
+          <p class="text-rose-700 truncate"><strong>Missing:</strong> ${(c.missing_skills || []).join(", ") || "None"}</p>
+        </div>
+      `).join("");
+    }
+
+    function renderBulkResults(data) {
+      const threshold = data.pass_threshold ?? 70;
+      const medFloor = data.medium_floor ?? Math.max(0, threshold - 20);
+
+      document.getElementById("bulkTierLegend").innerText =
+        `Strong: >= ${threshold}% · Medium: ${medFloor}%–${threshold - 1}% · Weak: < ${medFloor}% (Click any card to view in slider)`;
+
+      document.getElementById("bulkCounts").innerHTML = `
+        <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Strong: ${data.counts?.strong ?? 0}</span>
+        <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">Medium: ${data.counts?.medium ?? 0}</span>
+        <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800">Weak: ${data.counts?.weak ?? 0}</span>
+      `;
+
+      const errBox = document.getElementById("bulkErrorsBox");
+      if (data.errors && data.errors.length) {
+        errBox.innerText = "Some files could not be processed: " + data.errors.map(e => `${e.filename} (${e.error})`).join("; ");
+        errBox.classList.remove("hidden");
+      } else {
+        errBox.classList.add("hidden");
+      }
+
+      renderTierCards("tierStrongList", data.strong, "No strong candidates");
+      renderTierCards("tierMediumList", data.medium, "No medium candidates");
+      renderTierCards("tierWeakList", data.weak, "No weak candidates");
+    }
+
+    function normalizeQuestionItems(list) {
+      if (!Array.isArray(list)) return [];
+      return list
+        .map(item => {
+          if (typeof item === "string") {
+            const q = item.trim();
+            return q ? { question: q, topic: "Role fundamentals", answer: "Answer guide unavailable for this saved question. Generate a new question set to see an answer guide." } : null;
+          }
+          if (item && typeof item === "object") {
+            const q = String(item.question || "").trim();
+            const topic = String(item.topic || "Role fundamentals").trim();
+            const answer = String(item.answer || "").trim();
+            return q ? { question: q, topic, answer: answer || "Answer guide unavailable for this saved question. Generate a new question set to see an answer guide." } : null;
+          }
+          return null;
+        })
+        .filter(Boolean);
+    }
+
+    function buildClientFallbackQuestions(candidateData) {
+      const name = candidateData?.candidate_name || "this candidate";
+      const role = candidateData?.job_title || "this role";
+      const exp = candidateData?.experience_summary || "listed background";
+      const matched = Array.isArray(candidateData?.matched_skills) ? candidateData.matched_skills : [];
+      const missing = Array.isArray(candidateData?.missing_skills) ? candidateData.missing_skills : [];
+
+      const textSignal = `${role} ${matched.join(" ")} ${missing.join(" ")}`.toLowerCase();
+      const isAiMl = /\b(ai|ml|machine learning|artificial intelligence|data science|deep learning|regression|classification|supervised|unsupervised|pandas|numpy|scikit-learn|tensorflow|pytorch)\b/.test(textSignal);
+      const pythonRequired = /\bpython\b/.test(textSignal);
+
+      const primaryMatched = matched[0] || (isAiMl ? "Machine Learning" : "core role skills");
+      const secondaryMatched = matched[1] || (pythonRequired ? "Python" : isAiMl ? "AI/ML workflows" : "day-to-day workflows");
+      const tertiaryMatched = matched[2] || (isAiMl ? "data preprocessing" : "testing and quality checks");
+      const primaryMissing = missing[0] || "additional role requirements";
+
+      if (isAiMl) {
+        return {
+          basic: [
+            {
+              question: pythonRequired
+                ? "How is Python used in an AI/ML workflow, and which libraries would you choose for data preparation and modeling?"
+                : "What is the difference between artificial intelligence and machine learning?",
+              why_ask: pythonRequired
+                ? "Checks how the candidate connects the required language to practical AI/ML work."
+                : "Checks understanding of the job's AI/ML domain without assuming a programming language.",
+            },
+            {
+              question: "What is supervised learning, and how does it differ from unsupervised learning?",
+              why_ask: "Verifies grasp of labeled vs. unlabeled data and core problem framing in machine learning.",
+            },
+            {
+              question: "What is linear regression, and when is a linear model appropriate vs. limited?",
+              why_ask: "Tests foundational modeling knowledge and awareness of linear assumptions and trade-offs.",
+            },
+            {
+              question: `How did ${name} apply ${primaryMatched} or ${secondaryMatched} in ${exp}?`,
+              why_ask: "Connects core AI/ML concepts directly to the candidate's experience and resume.",
+            },
+          ],
+          intermediate: [
+            {
+              question: "What is standardization in ML, when is feature scaling needed, and why can unscaled features affect models?",
+              why_ask: "Evaluates preprocessing knowledge for distance-, gradient-, or regularization-based models.",
+            },
+            {
+              question: "How do you split data, choose evaluation metrics, and prevent overfitting or data leakage?",
+              why_ask: "Checks practical model-validation habits beyond training accuracy.",
+            },
+            {
+              question: `How did ${name} approach ${tertiaryMatched} or data preparation when working with ${secondaryMatched}?`,
+              why_ask: "Assesses practical data-handling and workflow execution on real tasks.",
+            },
+          ],
+          advanced: [
+            {
+              question: `Suppose a solution in ${role} performs well initially but degrades in production—how would you diagnose root causes such as data drift or pipeline issues?`,
+              why_ask: "Tests debugging depth, production monitoring awareness, and systems thinking.",
+            },
+            {
+              question: "When would you choose a simpler, more interpretable model over a complex model, and what trade-offs do you weigh?",
+              why_ask: "Evaluates model complexity, latency, explainability, and maintenance trade-offs.",
+            },
+            {
+              question: `Looking at ${primaryMissing} for ${role}, how would you prioritize learning and closing that gap on the job?`,
+              why_ask: "Measures self-awareness, learning speed, and readiness to cover skill gaps.",
+            },
+          ],
+        };
+      }
+
+      return {
+        basic: [
+          {
+            question: `Why is ${primaryMatched} often chosen for this type of role compared to alternative tools or approaches?`,
+            why_ask: "Checks understanding of why a technology fits the problem rather than treating it as a buzzword.",
+          },
+          {
+            question: `What are the core fundamentals of ${secondaryMatched} that are essential when starting out in ${role}?`,
+            why_ask: "Verifies foundational knowledge aligned with the role and candidate background.",
+          },
+          {
+            question: `For ${name}, how did you use ${primaryMatched} in ${exp} and what problem did it solve?`,
+            why_ask: "Confirms hands-on familiarity grounded in the candidate's resume.",
+          },
+          {
+            question: `How would you explain ${tertiaryMatched} and why it matters in day-to-day work?`,
+            why_ask: "Tests clarity of explanation and practical workflow awareness.",
+          },
+        ],
+        intermediate: [
+          {
+            question: `Describe a task where you combined ${primaryMatched} and ${secondaryMatched}—what trade-offs did you weigh?`,
+            why_ask: "Evaluates practical execution and decision-making trade-offs on real deliverables.",
+          },
+          {
+            question: `How do you verify accuracy, quality, and edge cases when working with ${primaryMatched} and ${tertiaryMatched}?`,
+            why_ask: "Assesses testing habits, attention to detail, and reliability in daily work.",
+          },
+          {
+            question: `What common pitfalls come up with ${secondaryMatched}, and how do you avoid them?`,
+            why_ask: "Reveals practical experience beyond basic usage.",
+          },
+        ],
+        advanced: [
+          {
+            question: `If something built with ${primaryMatched} or ${secondaryMatched} failed under load or in production, how would you troubleshoot and resolve it?`,
+            why_ask: "Tests root-cause debugging depth, system awareness, and calm problem-solving.",
+          },
+          {
+            question: `When scaling work around ${primaryMatched} and ${secondaryMatched}, what architectural or performance trade-offs become critical?`,
+            why_ask: "Assesses forward-looking design judgment as scope or traffic grows.",
+          },
+          {
+            question: `Regarding ${primaryMissing} for ${role}, how would you approach learning and closing that gap quickly on the job?`,
+            why_ask: "Measures adaptability, learning velocity, and readiness to cover missing skills.",
+          },
+        ],
+      };
+    }
+
+    function renderQuestionLevelList(containerId, items, emptyLabel) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      if (!items.length) {
+        container.innerHTML = `<p class="text-xs text-slate-400">${escapeHtml(emptyLabel)}</p>`;
+        return;
+      }
+
+      container.innerHTML = items.map((entry, idx) => `
+        <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
+          <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">${escapeHtml(entry.topic || "Role fundamentals")}</p>
+          <p class="font-medium text-slate-900 whitespace-pre-wrap">${idx + 1}. ${escapeHtml(entry.question)}</p>
+          <p class="text-xs text-slate-600 whitespace-pre-wrap"><strong class="text-indigo-700">Answer</strong> ${escapeHtml(entry.answer || "Answer guide unavailable for this saved question. Generate a new question set to see an answer guide.")}</p>
+        </div>
+      `).join("");
+    }
+
+    function getInterviewQuestionPreview(questions) {
+      const preview = { basic: [], intermediate: [], advanced: [] };
+      const levels = ["basic", "intermediate", "advanced"];
+      let index = 0;
+      let added = true;
+
+      while (Object.values(preview).reduce((count, list) => count + list.length, 0) < interviewQuestionPreviewLimit && added) {
+        added = false;
+        for (const level of levels) {
+          if (questions[level][index]) {
+            preview[level].push(questions[level][index]);
+            added = true;
+            if (Object.values(preview).reduce((count, list) => count + list.length, 0) >= interviewQuestionPreviewLimit) break;
+          }
+        }
+        index += 1;
+      }
+      return preview;
+    }
+
+    function renderInterviewQuestionsSection(data) {
+      const section = document.getElementById("interviewQuestionsSection");
+      const copyBtn = document.getElementById("copyQuestionsBtn");
+      const subtitle = document.getElementById("interviewQuestionsSubtitle");
+      if (!section) return;
+
+      if (!data || !isRecruiterRole(data.viewer_role || getCurrentUserRole())) {
+        section.classList.add("hidden");
+        activeInterviewQuestions = { basic: [], intermediate: [], advanced: [] };
+        activeInterviewCandidateName = "";
+        activeInterviewScanId = null;
+        return;
+      }
+
+      section.classList.remove("hidden");
+      if (copyBtn) copyBtn.innerText = "Copy Questions";
+      const nextScanId = data.id ?? null;
+      if (String(nextScanId) !== String(activeInterviewScanId)) showAllInterviewQuestions = false;
+      activeInterviewScanId = nextScanId;
+      const moreBtn = document.getElementById("moreQuestionsBtn");
+      if (moreBtn) {
+        moreBtn.classList.toggle("hidden", !activeInterviewScanId);
+        moreBtn.disabled = isGeneratingMoreInterviewQuestions;
+        moreBtn.innerText = isGeneratingMoreInterviewQuestions
+          ? "Generating…"
+          : showAllInterviewQuestions ? "Generate More Questions" : "More Questions";
+      }
+      const moreStatus = document.getElementById("moreQuestionsStatus");
+      if (moreStatus) moreStatus.classList.add("hidden");
+
+      const candidateName = data.candidate_name || data.filename || "Candidate";
+      const roleTitle = data.job_title || "Target Role";
+      if (subtitle) {
+        subtitle.innerText = `For ${candidateName} (${roleTitle}) · Answer guides are technically reviewed reference points; accept equivalent correct explanations.`;
+      }
+
+      const rawQ = data?.interview_questions && typeof data.interview_questions === "object"
+        ? data.interview_questions
+        : {};
+
+      let normalized = {
+        basic: normalizeQuestionItems(rawQ.basic),
+        intermediate: normalizeQuestionItems(rawQ.intermediate),
+        advanced: normalizeQuestionItems(rawQ.advanced),
+      };
+
+      const totalQuestions =
+        normalized.basic.length + normalized.intermediate.length + normalized.advanced.length;
+
+      if (!totalQuestions) {
+        normalized = buildClientFallbackQuestions(data);
+      }
+
+      activeInterviewQuestions = normalized;
+      activeInterviewCandidateName = candidateName;
+
+      const hasAny =
+        normalized.basic.length + normalized.intermediate.length + normalized.advanced.length > 0;
+      const preview = showAllInterviewQuestions ? normalized : getInterviewQuestionPreview(normalized);
+
+      document.getElementById("interviewQuestionsEmpty")?.classList.toggle("hidden", hasAny);
+      document.getElementById("interviewQuestionsLevels")?.classList.toggle("hidden", !hasAny);
+
+      renderQuestionLevelList("questionsBasicList", preview.basic, "No basic questions generated.");
+      renderQuestionLevelList("questionsIntermediateList", preview.intermediate, "No intermediate questions generated.");
+      renderQuestionLevelList("questionsAdvancedList", preview.advanced, "No advanced questions generated.");
+    }
+
+    async function generateMoreInterviewQuestions() {
+      const scanId = activeInterviewScanId;
+      const moreBtn = document.getElementById("moreQuestionsBtn");
+      const status = document.getElementById("moreQuestionsStatus");
+      if (!scanId || !moreBtn || isGeneratingMoreInterviewQuestions) return;
+
+      const questionCount = activeInterviewQuestions.basic.length
+        + activeInterviewQuestions.intermediate.length
+        + activeInterviewQuestions.advanced.length;
+      if (!showAllInterviewQuestions && questionCount > interviewQuestionPreviewLimit) {
+        showAllInterviewQuestions = true;
+        renderInterviewQuestionsSection(resultSlides[currentSlideIndex]);
+        status.innerText = "Showing all questions across the three difficulty levels.";
+        status.className = "text-sm rounded-lg px-3 py-2 bg-emerald-50 text-emerald-700";
+        return;
+      }
+
+      isGeneratingMoreInterviewQuestions = true;
+      moreBtn.disabled = true;
+      moreBtn.innerText = "Generating…";
+      status.className = "hidden text-sm rounded-lg px-3 py-2";
+
+      try {
+        const token = localStorage.getItem("ats_token");
+        const response = await fetch(`${API_BASE}/history/${encodeURIComponent(scanId)}/more-questions`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Could not generate more questions.");
+        showAllInterviewQuestions = true;
+
+        const slideIndex = resultSlides.findIndex(item => Number(item.id) === Number(scanId));
+        if (slideIndex >= 0) {
+          resultSlides[slideIndex] = {
+            ...resultSlides[slideIndex],
+            interview_questions: data.interview_questions,
+          };
+          if (Number(resultSlides[currentSlideIndex]?.id) === Number(scanId)) {
+            renderInterviewQuestionsSection(resultSlides[currentSlideIndex]);
+          }
+        }
+
+        if (Number(activeInterviewScanId) === Number(scanId)) {
+          status.innerText = data.message || "More questions added.";
+          status.className = "text-sm rounded-lg px-3 py-2 bg-emerald-50 text-emerald-700";
+        }
+      } catch (error) {
+        if (Number(activeInterviewScanId) === Number(scanId)) {
+          status.innerText = error.message;
+          status.className = "text-sm rounded-lg px-3 py-2 bg-amber-50 text-amber-800";
+        }
+      } finally {
+        isGeneratingMoreInterviewQuestions = false;
+        if (Number(activeInterviewScanId) === Number(scanId)) {
+          moreBtn.disabled = false;
+          moreBtn.innerText = "More Questions";
+        }
+      }
+    }
+
+    function formatQuestionsAsPlainText() {
+      const sections = [
+        { title: "BASIC", items: activeInterviewQuestions.basic || [] },
+        { title: "INTERMEDIATE", items: activeInterviewQuestions.intermediate || [] },
+        { title: "ADVANCED", items: activeInterviewQuestions.advanced || [] },
+      ];
+
+      const lines = [
+        `Interview Questions — ${activeInterviewCandidateName || "Candidate"}`,
+        "========================================",
+      ];
+
+      for (const sec of sections) {
+        lines.push("", `${sec.title}:`);
+        if (!sec.items.length) {
+          lines.push("  (None)");
+          continue;
+        }
+        sec.items.forEach((item, index) => {
+          lines.push(`  ${index + 1}. [${item.topic || "Role fundamentals"}] ${item.question}`);
+          lines.push(`     Answer: ${item.answer || "Answer guide unavailable for this saved question. Generate a new question set to see an answer guide."}`);
+        });
+      }
+
+      return lines.join("\n");
+    }
+
+    async function copyInterviewQuestions() {
+      const plainText = formatQuestionsAsPlainText();
+      const copyBtn = document.getElementById("copyQuestionsBtn");
+
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(plainText);
+        } else {
+          const tempArea = document.createElement("textarea");
+          tempArea.value = plainText;
+          document.body.appendChild(tempArea);
+          tempArea.select();
+          document.execCommand("copy");
+          document.body.removeChild(tempArea);
+        }
+
+        if (copyBtn) {
+          const original = copyBtn.innerText;
+          copyBtn.innerText = "Copied!";
+          setTimeout(() => {
+            copyBtn.innerText = original || "Copy Questions";
+          }, 1600);
+        }
+      } catch {
+        if (copyBtn) {
+          copyBtn.innerText = "Copy Failed";
+          setTimeout(() => {
+            copyBtn.innerText = "Copy Questions";
+          }, 1600);
+        }
+      }
+    }
+
+    function renderResult(data) {
+      document.getElementById("emptyResultState").classList.add("hidden");
+      document.getElementById("resultContent").classList.remove("hidden");
+
+      document.getElementById("resCandidate").innerText = data.candidate_name;
+      document.getElementById("resRole").innerText = `Role: ${data.job_title}`;
+      const fileTag = document.getElementById("resFileTag");
+      if (data.filename) {
+        fileTag.innerText = `File: ${data.filename}`;
+        fileTag.classList.remove("hidden");
+      } else {
+        fileTag.innerText = "";
+        fileTag.classList.add("hidden");
+      }
+
+      const expScore = data.experience_relevance_score !== null
+        && data.experience_relevance_score !== undefined
+        && Number.isFinite(Number(data.experience_relevance_score))
+        ? ` · Role experience relevance: ${Number(data.experience_relevance_score)}%`
+        : "";
+      document.getElementById("resExp").innerText = `${data.experience_summary || "Experience not stated"}${expScore}`;
+      document.getElementById("resFeedback").innerText = data.ai_feedback || "";
+
+      const isPass = data.status === "PASS";
+      const badge = document.getElementById("resStatusBadge");
+      badge.innerText = data.status;
+      badge.className = isPass
+        ? "px-4 py-1.5 rounded-full text-sm font-bold bg-emerald-100 text-emerald-800"
+        : "px-4 py-1.5 rounded-full text-sm font-bold bg-rose-100 text-rose-800";
+
+      const tierBadge = document.getElementById("resTierBadge");
+      const effectiveTier = data.tier || getRowTier(data);
+      if (effectiveTier) {
+        const tierStyles = {
+          Strong: "bg-emerald-50 text-emerald-700 border border-emerald-200",
+          Medium: "bg-amber-50 text-amber-700 border border-amber-200",
+          Weak: "bg-rose-50 text-rose-700 border border-rose-200",
+        };
+        tierBadge.innerText = `${effectiveTier} Fit`;
+        tierBadge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold ${tierStyles[effectiveTier] || "bg-slate-100 text-slate-700"}`;
+        tierBadge.classList.remove("hidden");
+      } else {
+        tierBadge.classList.add("hidden");
+      }
+
+      document.getElementById("resScoreText").innerText = `${data.match_score}% (Threshold: ${data.threshold_used}%)`;
+      const bar = document.getElementById("resScoreBar");
+      bar.style.width = `${data.match_score}%`;
+      bar.className = `h-3 rounded-full transition-all duration-500 ${isPass ? "bg-emerald-500" : "bg-rose-500"}`;
+
+      const matchedContainer = document.getElementById("resMatchedSkills");
+      matchedContainer.innerHTML = (data.matched_skills || []).length
+        ? data.matched_skills.map(s => `<span class="px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">${escapeHtml(s)}</span>`).join("")
+        : `<span class="text-xs text-slate-400">None detected</span>`;
+
+      const partialContainer = document.getElementById("resPartialSkills");
+      partialContainer.innerHTML = (data.partial_skills || []).length
+        ? data.partial_skills.map(s => `<span class="px-2.5 py-1 rounded-md text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">${escapeHtml(s)}</span>`).join("")
+        : `<span class="text-xs text-slate-400">None detected</span>`;
+
+      const missingContainer = document.getElementById("resMissingSkills");
+      missingContainer.innerHTML = (data.missing_skills || []).length
+        ? data.missing_skills.map(s => `<span class="px-2.5 py-1 rounded-md text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">${escapeHtml(s)}</span>`).join("")
+        : `<span class="text-xs text-slate-400">None missing</span>`;
+
+      renderInterviewQuestionsSection(data);
+    }
+
+    function getRowTier(row) {
+      const score = Number(row.match_score ?? 0);
+      const threshold = Number(row.threshold_used ?? 70);
+      const mediumFloor = Math.max(0, threshold - 20);
+      if (score >= threshold) return "Strong";
+      if (score >= mediumFloor) return "Medium";
+      return "Weak";
+    }
+
+    function getFilteredHistoryRows() {
+      const query = (document.getElementById("historySearch")?.value || "").trim().toLowerCase();
+      const filterVal = document.getElementById("historyFilter")?.value || "ALL";
+
+      return historyRows.filter(row => {
+        const candidate = (row.candidate_name || "").toLowerCase();
+        const role = (row.job_title || "").toLowerCase();
+        const matchesSearch = !query || candidate.includes(query) || role.includes(query);
+        if (!matchesSearch) return false;
+
+        if (filterVal === "ALL") return true;
+        if (filterVal === "PASS" || filterVal === "REJECT") {
+          return row.status === filterVal;
+        }
+        return getRowTier(row) === filterVal;
+      });
+    }
+
+    function deduplicateUniqueCandidates(rows) {
+      const uniqueMap = new Map();
+
+      for (const row of rows) {
+        const rawName = (row.candidate_name || "Unknown Candidate").trim();
+        const personKey = rawName.toLowerCase();
+
+        if (!uniqueMap.has(personKey)) {
+          uniqueMap.set(personKey, {
+            ...row,
+            tier: getRowTier(row),
+            scan_count: 1,
+          });
+        } else {
+          const existing = uniqueMap.get(personKey);
+          existing.scan_count += 1;
+
+          if (Number(row.match_score ?? 0) > Number(existing.match_score ?? 0)) {
+            const count = existing.scan_count;
+            uniqueMap.set(personKey, {
+              ...row,
+              tier: getRowTier(row),
+              scan_count: count,
+            });
+          }
+        }
+      }
+
+      return Array.from(uniqueMap.values());
+    }
+
+    function escapeCsvCell(value) {
+      const str = String(value ?? "");
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function triggerDownload(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", filename);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportUniqueCandidates(format) {
+      clearHistoryError();
+      const menu = document.getElementById("downloadDropdownMenu");
+      if (menu) menu.classList.add("hidden");
+
+      const scope = document.getElementById("downloadScope")?.value || "ALL";
+      let sourceRows = getFilteredHistoryRows();
+      if (scope === "PASS" || scope === "REJECT") {
+        sourceRows = sourceRows.filter(r => r.status === scope);
+      }
+
+      const uniqueCandidates = deduplicateUniqueCandidates(sourceRows);
+      if (!uniqueCandidates.length) {
+        showHistoryError(`No unique ${scope === "ALL" ? "" : scope + " "}candidates available to download.`);
+        return;
+      }
+
+      const headers = [
+        "Candidate Name",
+        "Target Role",
+        "Work Experience",
+        "Match Score",
+        "Status",
+        "Tier",
+        "Matched Skills",
+        "Missing Skills",
+        "Unique Scans",
+        "Date",
+      ];
+
+      const rowsData = uniqueCandidates.map(c => [
+        c.candidate_name,
+        c.job_title,
+        c.experience_summary || "N/A",
+        `${c.match_score}%`,
+        c.status,
+        c.tier,
+        (c.matched_skills || []).join("; ") || "None",
+        (c.missing_skills || []).join("; ") || "None",
+        c.scan_count,
+        new Date(c.created_at).toLocaleDateString(),
+      ]);
+
+      const scopeSlug = scope === "ALL" ? "unique-candidates" : `unique-${scope.toLowerCase()}-candidates`;
+
+      if (format === "csv") {
+        const csvContent = [
+          headers.map(escapeCsvCell).join(","),
+          ...rowsData.map(r => r.map(escapeCsvCell).join(",")),
+        ].join("\n");
+        triggerDownload(csvContent, `${scopeSlug}.csv`, "text/csv;charset=utf-8;");
+        return;
+      }
+
+      if (format === "excel") {
+        const xmlRows = [
+          `<Row>${headers.map(h => `<Cell><Data ss:Type="String">${escapeHtml(h)}</Data></Cell>`).join("")}</Row>`,
+          ...rowsData.map(r =>
+            `<Row>${r.map((cell, i) => {
+              const type = i === 8 ? "Number" : "String";
+              return `<Cell><Data ss:Type="${type}">${escapeHtml(cell)}</Data></Cell>`;
+            }).join("")}</Row>`
+          ),
+        ].join("");
+        const xlsXml = `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Worksheet ss:Name="Candidates">
+    <Table>${xmlRows}</Table>
+  </Worksheet>
+</Workbook>`;
+        triggerDownload(xlsXml, `${scopeSlug}.xls`, "application/vnd.ms-excel;charset=utf-8;");
+        return;
+      }
+
+      if (format === "notepad") {
+        const lines = [
+          `RESUME ATS REPORT (${scopeSlug.toUpperCase()})`,
+          `Total Unique Candidates: ${uniqueCandidates.length}`,
+          "==================================================",
+          ...uniqueCandidates.map((c, idx) => [
+            `${idx + 1}. ${c.candidate_name} — ${c.match_score}% (${c.status} | ${c.tier})`,
+            `   Role: ${c.job_title} | Experience: ${c.experience_summary || "N/A"} | Scans: ${c.scan_count}`,
+            `   Matched Skills: ${(c.matched_skills || []).join(", ") || "None"}`,
+            `   Missing Skills: ${(c.missing_skills || []).join(", ") || "None"}`,
+            `   Date: ${new Date(c.created_at).toLocaleDateString()}`,
+            "--------------------------------------------------",
+          ].join("\n")),
+        ].join("\n");
+        triggerDownload(lines, `${scopeSlug}.txt`, "text/plain;charset=utf-8;");
+        return;
+      }
+
+      if (format === "word") {
+        const htmlDoc = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { font-family: Arial, sans-serif; color: #1e293b; }
+    h1 { font-size: 18px; margin-bottom: 6px; }
+    p { font-size: 12px; color: #64748b; margin-bottom: 14px; }
+    table { border-collapse: collapse; width: 100%; font-size: 12px; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+    th { background: #f1f5f9; }
+  </style>
+</head>
+<body>
+  <h1>Resume ATS — Unique Candidates (${escapeHtml(scope)})</h1>
+  <p>Total Unique Candidates: ${uniqueCandidates.length}</p>
+  <table>
+    <thead>
+      <tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr>
+    </thead>
+    <tbody>
+      ${rowsData.map(r => `<tr>${r.map(cell => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("")}
+    </tbody>
+  </table>
+</body>
+</html>`;
+        triggerDownload(htmlDoc, `${scopeSlug}.doc`, "application/msword;charset=utf-8;");
+      }
+    }
+
+    function renderFilteredHistory() {
+      const rows = getFilteredHistoryRows();
+      const tbody = document.getElementById("historyTableBody");
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-400">No matching candidate scans found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => `
+        <tr onclick='inspectCandidateInSlider(${JSON.stringify(r).replace(/'/g, "&#39;")})' class="hover:bg-slate-50 cursor-pointer">
+          <td class="py-3 px-3 font-medium text-slate-900">${r.candidate_name}</td>
+          <td class="py-3 px-3 text-slate-600">${r.job_title}</td>
+          <td class="py-3 px-3 text-xs text-slate-700 max-w-xs">${r.experience_summary || "N/A"}</td>
+          <td class="py-3 px-3 font-bold">${r.match_score}%</td>
+          <td class="py-3 px-3">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${r.status === "PASS" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">
+              ${r.status}
+            </span>
+          </td>
+          <td class="py-3 px-3 text-xs text-emerald-700 max-w-xs truncate">${(r.matched_skills || []).join(", ")}</td>
+          <td class="py-3 px-3 text-xs text-rose-700 max-w-xs truncate">${(r.missing_skills || []).join(", ")}</td>
+          <td class="py-3 px-3 text-xs text-slate-400">${new Date(r.created_at).toLocaleDateString()}</td>
+          <td class="py-3 px-3" onclick="event.stopPropagation()">
+            <button onclick="deleteScan(${r.id})" class="text-xs text-rose-600 hover:underline font-medium">Delete</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function showHistoryError(message) {
+      const errBox = document.getElementById("historyError");
+      errBox.innerText = message;
+      errBox.classList.remove("hidden");
+    }
+
+    function clearHistoryError() {
+      document.getElementById("historyError").classList.add("hidden");
+    }
+
+    async function deleteScan(scanId) {
+      if (!confirm("Delete this candidate scan?")) return;
+      clearHistoryError();
+
+      try {
+        const token = localStorage.getItem("ats_token");
+        const res = await fetch(`${API_BASE}/history/${scanId}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || "Failed to delete scan");
+        await loadHistory();
+      } catch (err) {
+        showHistoryError(err.message);
+      }
+    }
+
+    async function clearHistory() {
+      if (!confirm("Delete all screened candidate history?")) return;
+      clearHistoryError();
+
+      try {
+        const token = localStorage.getItem("ats_token");
+        const res = await fetch(`${API_BASE}/history`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || "Failed to delete history");
+        await loadHistory();
+      } catch (err) {
+        showHistoryError(err.message);
+      }
+    }
+
+    async function loadHistory() {
+      clearHistoryError();
+      const refreshBtn = document.querySelector('button[onclick="loadHistory()"]');
+      const token = localStorage.getItem("ats_token");
+
+      if (!token) {
+        showHistoryError("Session token missing. Please log in again.");
+        return;
+      }
+
+      if (refreshBtn) {
+        refreshBtn.disabled = true;
+        refreshBtn.innerText = "Refreshing...";
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/history`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.detail || `Failed to load history (${res.status})`);
+        }
+        historyRows = Array.isArray(data) ? data : [];
+        renderFilteredHistory();
+      } catch (err) {
+        showHistoryError(err.message || "Could not reach backend to load history.");
+      } finally {
+        if (refreshBtn) {
+          refreshBtn.disabled = false;
+          refreshBtn.innerText = "Refresh";
+        }
+      }
+    }
+  </script>
+</body>
+</html>
