@@ -30,6 +30,7 @@ from analyzer import (
 )
 from auth import create_access_token, decode_access_token, hash_password, verify_password
 from database import Base, engine, ensure_interview_questions_column, get_db
+from interview_questions import generate_jd_questions
 from models import ResumeScan, User
 
 ENV_PATH = Path(__file__).resolve().parent / ".env"
@@ -86,6 +87,83 @@ class ResetPasswordRequest(BaseModel):
     new_password: str
 
 
+def _normalize_question_item(item: Any, default_difficulty: str) -> Optional[dict[str, str]]:
+    if isinstance(item, str):
+        q_text = item.strip()
+        if not q_text:
+            return None
+        return {
+            "difficulty": default_difficulty,
+            "skill": "General",
+            "question": q_text,
+        }
+    if isinstance(item, dict):
+        q_text = str(item.get("question") or item.get("q") or "").strip()
+        if not q_text:
+            return None
+        diff = str(item.get("difficulty") or default_difficulty).strip() or default_difficulty
+        skill = str(item.get("skill") or item.get("topic") or "General").strip() or "General"
+        return {
+            "difficulty": diff,
+            "skill": skill,
+            "question": q_text,
+        }
+    return None
+
+
+def _merge_question_buckets(
+    primary: dict[str, list[dict[str, str]]],
+    jd_items: list[dict[str, str]],
+) -> dict[str, list[dict[str, str]]]:
+    buckets: dict[str, list[dict[str, str]]] = {
+        "basic": [],
+        "intermediate": [],
+        "advanced": [],
+    }
+    seen_questions: set[str] = set()
+
+    level_defaults = {
+        "basic": "Easy",
+        "intermediate": "Intermediate",
+        "advanced": "Hard",
+    }
+
+    for level in ("basic", "intermediate", "advanced"):
+        raw_list = primary.get(level) if isinstance(primary, dict) else []
+        if not isinstance(raw_list, list):
+            continue
+        for raw_item in raw_list:
+            norm = _normalize_question_item(raw_item, level_defaults[level])
+            if not norm:
+                continue
+            key = norm["question"].lower()
+            if key not in seen_questions:
+                seen_questions.add(key)
+                buckets[level].append(norm)
+
+    for raw_item in jd_items:
+        norm = _normalize_question_item(raw_item, "Easy")
+        if not norm:
+            continue
+        key = norm["question"].lower()
+        if key in seen_questions:
+            continue
+        seen_questions.add(key)
+
+        diff_lower = norm["difficulty"].lower()
+        if diff_lower in {"hard", "advanced"}:
+            norm["difficulty"] = "Hard"
+            buckets["advanced"].append(norm)
+        elif diff_lower in {"medium", "intermediate"}:
+            norm["difficulty"] = "Intermediate"
+            buckets["intermediate"].append(norm)
+        else:
+            norm["difficulty"] = "Easy"
+            buckets["basic"].append(norm)
+
+    return buckets
+
+
 def _has_any_questions(questions: Any) -> bool:
     if not isinstance(questions, dict):
         return False
@@ -96,12 +174,35 @@ def _has_any_questions(questions: Any) -> bool:
 
 
 def _safe_generate_interview_questions(resume_text: str, jd_text: str) -> dict[str, list[dict[str, str]]]:
+    sanitized_analyzer: dict[str, list[dict[str, str]]] = {
+        "basic": [],
+        "intermediate": [],
+        "advanced": [],
+    }
     try:
         raw_questions = generate_interview_questions(resume_text=resume_text, jd_text=jd_text)
-        return sanitize_interview_questions(raw_questions)
+        cleaned = sanitize_interview_questions(raw_questions)
+        if isinstance(cleaned, dict):
+            for level in ("basic", "intermediate", "advanced"):
+                lvl_items = cleaned.get(level)
+                if isinstance(lvl_items, list):
+                    for item in lvl_items:
+                        norm = _normalize_question_item(
+                            item,
+                            "Easy" if level == "basic" else ("Intermediate" if level == "intermediate" else "Hard"),
+                        )
+                        if norm:
+                            sanitized_analyzer[level].append(norm)
     except Exception as exc:
         print("INTERVIEW QUESTIONS WARNING:", repr(exc))
-        return {"basic": [], "intermediate": [], "advanced": []}
+
+    jd_questions: list[dict[str, str]] = []
+    try:
+        jd_questions = generate_jd_questions(jd_text or "")
+    except Exception as exc:
+        print("JD QUESTION BANK WARNING:", repr(exc))
+
+    return _merge_question_buckets(sanitized_analyzer, jd_questions)
 
 
 def ensure_scan_has_questions(
@@ -109,13 +210,38 @@ def ensure_scan_has_questions(
     db: Session,
     resume_text_fallback: Optional[str] = None,
 ) -> dict[str, list[dict[str, str]]]:
-    existing = sanitize_interview_questions(scan_record.interview_questions)
-    if _has_any_questions(existing):
-        if scan_record.interview_questions != existing:
-            scan_record.interview_questions = existing
+    existing_raw = sanitize_interview_questions(scan_record.interview_questions)
+    existing_norm: dict[str, list[dict[str, str]]] = {
+        "basic": [],
+        "intermediate": [],
+        "advanced": [],
+    }
+    if isinstance(existing_raw, dict):
+        for level in ("basic", "intermediate", "advanced"):
+            items = existing_raw.get(level)
+            if isinstance(items, list):
+                for item in items:
+                    norm = _normalize_question_item(
+                        item,
+                        "Easy" if level == "basic" else ("Intermediate" if level == "intermediate" else "Hard"),
+                    )
+                    if norm:
+                        existing_norm[level].append(norm)
+
+    # Refresh if empty or if JD-specific questions haven't been merged yet
+    jd_items: list[dict[str, str]] = []
+    try:
+        jd_items = generate_jd_questions(scan_record.jd_text or "")
+    except Exception:
+        jd_items = []
+
+    merged = _merge_question_buckets(existing_norm, jd_items)
+    if _has_any_questions(merged):
+        if merged != existing_norm or scan_record.interview_questions != merged:
+            scan_record.interview_questions = merged
             db.commit()
             db.refresh(scan_record)
-        return existing
+        return merged
 
     resume_text = (resume_text_fallback or "").strip()
     if not resume_text and scan_record.resume_file_path and os.path.exists(scan_record.resume_file_path):
