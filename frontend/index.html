@@ -298,41 +298,51 @@
         <div>
           <h2 class="text-lg font-bold text-slate-900">Tailored Interview Questions</h2>
           <p id="interviewQuestionsSubtitle" class="text-xs text-slate-500 mt-0.5">
-            Basic &rarr; Intermediate &rarr; Advanced based on resume &amp; job description
+            Easy &rarr; Hard based on resume &amp; job description
           </p>
         </div>
-        <button
-          type="button"
-          id="copyQuestionsBtn"
-          onclick="copyInterviewQuestions()"
-          class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition"
-        >
-          Copy Questions
-        </button>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Difficulty Filter Buttons -->
+          <div id="questionDifficultyFilters" class="inline-flex rounded-lg bg-slate-100 p-1 text-xs font-semibold">
+            <button type="button" data-qdiff="ALL" onclick="setQuestionDifficultyFilter('ALL')" class="qdiff-btn px-2.5 py-1 rounded-md bg-white text-indigo-600 shadow-sm">
+              All
+            </button>
+            <button type="button" data-qdiff="EASY" onclick="setQuestionDifficultyFilter('EASY')" class="qdiff-btn px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900">
+              Easy
+            </button>
+            <button type="button" data-qdiff="HARD" onclick="setQuestionDifficultyFilter('HARD')" class="qdiff-btn px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900">
+              Hard
+            </button>
+          </div>
+
+          <button
+            type="button"
+            id="copyQuestionsBtn"
+            onclick="copyInterviewQuestions()"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition"
+          >
+            Copy Questions
+          </button>
+        </div>
       </div>
 
       <div id="interviewQuestionsEmpty" class="hidden text-xs text-slate-500">
         No interview questions available for this scan yet.
       </div>
 
-      <div id="interviewQuestionsLevels" class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <!-- Basic Level -->
-        <div class="border border-emerald-200 bg-emerald-50/30 rounded-xl p-4 space-y-2.5">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-800">Basic</h3>
-          <div id="questionsBasicList" class="space-y-2.5 text-sm"></div>
-        </div>
+      <div id="interviewQuestionsList" class="space-y-3"></div>
 
-        <!-- Intermediate Level -->
-        <div class="border border-amber-200 bg-amber-50/30 rounded-xl p-4 space-y-2.5">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-amber-800">Intermediate</h3>
-          <div id="questionsIntermediateList" class="space-y-2.5 text-sm"></div>
-        </div>
-
-        <!-- Advanced Level -->
-        <div class="border border-indigo-200 bg-indigo-50/30 rounded-xl p-4 space-y-2.5">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-800">Advanced</h3>
-          <div id="questionsAdvancedList" class="space-y-2.5 text-sm"></div>
-        </div>
+      <div id="moreQuestionsContainer" class="hidden pt-1 flex items-center justify-between gap-3">
+        <span id="questionsCountLabel" class="text-xs text-slate-500"></span>
+        <button
+          type="button"
+          id="moreQuestionsBtn"
+          onclick="toggleMoreQuestions()"
+          class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition"
+        >
+          More Questions
+        </button>
       </div>
     </section>
 
@@ -494,6 +504,7 @@
   <script>
     const API_BASE = "http://127.0.0.1:8000";
     const GOOGLE_CLIENT_ID = "8404566843-u5ho35vkgbka7i2g8o39te2lj2p504jt.apps.googleusercontent.com";
+    const INITIAL_QUESTION_LIMIT = 8;
 
     let authMode = "login";
     let jdMode = "text";
@@ -506,6 +517,8 @@
     let resetRedirectTimer = null;
     let activeInterviewQuestions = { basic: [], intermediate: [], advanced: [] };
     let activeInterviewCandidateName = "";
+    let showAllInterviewQuestions = false;
+    let selectedQuestionDifficulty = "ALL";
 
     function getCurrentUserRole() {
       try {
@@ -1111,18 +1124,33 @@
       renderTierCards("tierWeakList", "weak", bulkTierCache.weak, "No weak candidates");
     }
 
-    function normalizeQuestionItems(list) {
+    function normalizeQuestionItems(list, defaultLevelLabel) {
       if (!Array.isArray(list)) return [];
       return list
         .map(item => {
           if (typeof item === "string") {
             const q = item.trim();
-            return q ? { question: q, why_ask: "Assesses practical readiness for this role." } : null;
+            return q
+              ? {
+                  question: q,
+                  skill: "Role & Stack",
+                  difficulty: defaultLevelLabel,
+                  why_ask: "Assesses practical readiness for this role.",
+                }
+              : null;
           }
           if (item && typeof item === "object") {
-            const q = String(item.question || "").trim();
-            const why = String(item.why_ask || "").trim();
-            return q ? { question: q, why_ask: why || "Assesses practical readiness for this role." } : null;
+            const q = String(item.question || item.q || "").trim();
+            if (!q) return null;
+            const rawDiff = String(item.difficulty || defaultLevelLabel || "").trim();
+            const skill = String(item.skill || item.topic || "Role & Stack").trim() || "Role & Stack";
+            const why = String(item.why_ask || "").trim() || "Assesses practical readiness for this role.";
+            return {
+              question: q,
+              skill,
+              difficulty: rawDiff || defaultLevelLabel,
+              why_ask: why,
+            };
           }
           return null;
         })
@@ -1149,46 +1177,66 @@
           basic: [
             {
               question: "Why is Python used most for AI and ML compared to other languages like C++, Java, or R?",
+              skill: "Python & AI/ML",
+              difficulty: "Easy",
               why_ask: "Checks whether the candidate understands Python's ML/data ecosystem, readability, and rapid experimentation benefits.",
             },
             {
               question: "What is supervised learning, and how does it differ from unsupervised learning?",
+              skill: "AI & ML",
+              difficulty: "Easy",
               why_ask: "Verifies grasp of labeled vs. unlabeled data and core problem framing in machine learning.",
             },
             {
               question: "What is linear regression, and when is a linear model appropriate vs. limited?",
+              skill: "AI & ML",
+              difficulty: "Easy",
               why_ask: "Tests foundational modeling knowledge and awareness of linear assumptions and trade-offs.",
             },
             {
               question: `How did ${name} apply ${primaryMatched} or ${secondaryMatched} in ${exp}?`,
+              skill: primaryMatched,
+              difficulty: "Easy",
               why_ask: "Connects core AI/ML concepts directly to the candidate's experience and resume.",
             },
           ],
           intermediate: [
             {
               question: "What is standardization in ML, when is it required, and why can unscaled features affect models?",
+              skill: "AI & ML",
+              difficulty: "Intermediate",
               why_ask: "Evaluates preprocessing knowledge for distance-, gradient-, or regularization-based models.",
             },
             {
               question: "How do you split data, choose evaluation metrics, and prevent overfitting or data leakage?",
+              skill: "AI & ML",
+              difficulty: "Intermediate",
               why_ask: "Checks practical model-validation habits beyond training accuracy.",
             },
             {
               question: `How did ${name} approach ${tertiaryMatched} or data preparation when working with ${secondaryMatched}?`,
+              skill: secondaryMatched,
+              difficulty: "Intermediate",
               why_ask: "Assesses practical data-handling and workflow execution on real tasks.",
             },
           ],
           advanced: [
             {
               question: `Suppose a solution in ${role} performs well initially but degrades in production—how would you diagnose root causes such as data drift or pipeline issues?`,
+              skill: "Production ML",
+              difficulty: "Hard",
               why_ask: "Tests debugging depth, production monitoring awareness, and systems thinking.",
             },
             {
               question: "When would you choose a simpler, more interpretable model over a complex model, and what trade-offs do you weigh?",
+              skill: "Model Trade-offs",
+              difficulty: "Hard",
               why_ask: "Evaluates model complexity, latency, explainability, and maintenance trade-offs.",
             },
             {
               question: `Looking at ${primaryMissing} for ${role}, how would you prioritize learning and closing that gap on the job?`,
+              skill: primaryMissing,
+              difficulty: "Hard",
               why_ask: "Measures self-awareness, learning speed, and readiness to cover skill gaps.",
             },
           ],
@@ -1199,66 +1247,194 @@
         basic: [
           {
             question: `Why is ${primaryMatched} often chosen for this type of role compared to alternative tools or approaches?`,
+            skill: primaryMatched,
+            difficulty: "Easy",
             why_ask: "Checks understanding of why a technology fits the problem rather than treating it as a buzzword.",
           },
           {
             question: `What are the core fundamentals of ${secondaryMatched} that are essential when starting out in ${role}?`,
+            skill: secondaryMatched,
+            difficulty: "Easy",
             why_ask: "Verifies foundational knowledge aligned with the role and candidate background.",
           },
           {
             question: `For ${name}, how did you use ${primaryMatched} in ${exp} and what problem did it solve?`,
+            skill: primaryMatched,
+            difficulty: "Easy",
             why_ask: "Confirms hands-on familiarity grounded in the candidate's resume.",
           },
           {
             question: `How would you explain ${tertiaryMatched} and why it matters in day-to-day work?`,
+            skill: tertiaryMatched,
+            difficulty: "Easy",
             why_ask: "Tests clarity of explanation and practical workflow awareness.",
           },
         ],
         intermediate: [
           {
             question: `Describe a task where you combined ${primaryMatched} and ${secondaryMatched}—what trade-offs did you weigh?`,
+            skill: `${primaryMatched} & ${secondaryMatched}`,
+            difficulty: "Intermediate",
             why_ask: "Evaluates practical execution and decision-making trade-offs on real deliverables.",
           },
           {
             question: `How do you verify accuracy, quality, and edge cases when working with ${primaryMatched} and ${tertiaryMatched}?`,
+            skill: primaryMatched,
+            difficulty: "Intermediate",
             why_ask: "Assesses testing habits, attention to detail, and reliability in daily work.",
           },
           {
             question: `What common pitfalls come up with ${secondaryMatched}, and how do you avoid them?`,
+            skill: secondaryMatched,
+            difficulty: "Intermediate",
             why_ask: "Reveals practical experience beyond basic usage.",
           },
         ],
         advanced: [
           {
             question: `If something built with ${primaryMatched} or ${secondaryMatched} failed under load or in production, how would you troubleshoot and resolve it?`,
+            skill: primaryMatched,
+            difficulty: "Hard",
             why_ask: "Tests root-cause debugging depth, system awareness, and calm problem-solving.",
           },
           {
             question: `When scaling work around ${primaryMatched} and ${secondaryMatched}, what architectural or performance trade-offs become critical?`,
+            skill: `${primaryMatched} & ${secondaryMatched}`,
+            difficulty: "Hard",
             why_ask: "Assesses forward-looking design judgment as scope or traffic grows.",
           },
           {
             question: `Regarding ${primaryMissing} for ${role}, how would you approach learning and closing that gap quickly on the job?`,
+            skill: primaryMissing,
+            difficulty: "Hard",
             why_ask: "Measures adaptability, learning velocity, and readiness to cover missing skills.",
           },
         ],
       };
     }
 
-    function renderQuestionLevelList(containerId, items, emptyLabel) {
-      const container = document.getElementById(containerId);
-      if (!container) return;
-      if (!items.length) {
-        container.innerHTML = `<p class="text-xs text-slate-400">${escapeHtml(emptyLabel)}</p>`;
+    function getFlattenedOrderedQuestions(qObj) {
+      const seen = new Set();
+      const combined = [];
+
+      const buckets = [
+        { items: qObj.basic || [], fallbackDiff: "Easy" },
+        { items: qObj.intermediate || [], fallbackDiff: "Intermediate" },
+        { items: qObj.advanced || [], fallbackDiff: "Hard" },
+      ];
+
+      for (const bucket of buckets) {
+        for (const item of bucket.items) {
+          const qText = String(item.question || "").trim();
+          if (!qText) continue;
+          const key = qText.toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          combined.push({
+            question: qText,
+            skill: item.skill || "Role & Stack",
+            difficulty: item.difficulty || bucket.fallbackDiff,
+            why_ask: item.why_ask || "Assesses practical readiness for this role.",
+          });
+        }
+      }
+
+      return combined;
+    }
+
+    function matchesQuestionDifficultyFilter(item, filterVal) {
+      const diffLower = String(item.difficulty || "").toLowerCase();
+      if (filterVal === "ALL") return true;
+      if (filterVal === "EASY") {
+        return diffLower === "easy" || diffLower === "basic" || diffLower === "intermediate";
+      }
+      if (filterVal === "HARD") {
+        return diffLower === "hard" || diffLower === "advanced";
+      }
+      return true;
+    }
+
+    function renderInterviewQuestionsList() {
+      const listEl = document.getElementById("interviewQuestionsList");
+      const moreContainer = document.getElementById("moreQuestionsContainer");
+      const moreBtn = document.getElementById("moreQuestionsBtn");
+      const countLabel = document.getElementById("questionsCountLabel");
+      const emptyEl = document.getElementById("interviewQuestionsEmpty");
+
+      if (!listEl) return;
+
+      const allOrdered = getFlattenedOrderedQuestions(activeInterviewQuestions);
+      const filtered = allOrdered.filter(item =>
+        matchesQuestionDifficultyFilter(item, selectedQuestionDifficulty)
+      );
+
+      if (!filtered.length) {
+        emptyEl?.classList.remove("hidden");
+        listEl.innerHTML = "";
+        moreContainer?.classList.add("hidden");
         return;
       }
 
-      container.innerHTML = items.map((entry, idx) => `
-        <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
-          <p class="font-medium text-slate-900">${idx + 1}. ${escapeHtml(entry.question)}</p>
-          <p class="text-xs text-slate-600"><strong class="text-indigo-700">Why ask this?</strong> ${escapeHtml(entry.why_ask)}</p>
-        </div>
-      `).join("");
+      emptyEl?.classList.add("hidden");
+
+      const visible = showAllInterviewQuestions
+        ? filtered
+        : filtered.slice(0, INITIAL_QUESTION_LIMIT);
+
+      listEl.innerHTML = visible.map((entry, idx) => {
+        const diffLower = String(entry.difficulty || "").toLowerCase();
+        const isHard = diffLower === "hard" || diffLower === "advanced";
+        const isIntermediate = diffLower === "intermediate";
+        const badgeStyle = isHard
+          ? "bg-rose-100 text-rose-800 border border-rose-200"
+          : isIntermediate
+            ? "bg-amber-100 text-amber-800 border border-amber-200"
+            : "bg-emerald-100 text-emerald-800 border border-emerald-200";
+
+        return `
+          <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-3.5 space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${badgeStyle}">${escapeHtml(entry.difficulty)}</span>
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">${escapeHtml(entry.skill)}</span>
+            </div>
+            <p class="text-sm font-medium text-slate-900">${idx + 1}. ${escapeHtml(entry.question)}</p>
+            <p class="text-xs text-slate-600"><strong class="text-indigo-700">Why ask this?</strong> ${escapeHtml(entry.why_ask)}</p>
+          </div>
+        `;
+      }).join("");
+
+      if (moreContainer && moreBtn && countLabel) {
+        if (filtered.length > INITIAL_QUESTION_LIMIT) {
+          moreContainer.classList.remove("hidden");
+          countLabel.innerText = showAllInterviewQuestions
+            ? `Showing all ${filtered.length} questions`
+            : `Showing ${visible.length} of ${filtered.length} questions`;
+          moreBtn.innerText = showAllInterviewQuestions
+            ? "Show Less"
+            : `More Questions (${filtered.length - INITIAL_QUESTION_LIMIT} more — Easy & Hard)`;
+        } else {
+          moreContainer.classList.add("hidden");
+          countLabel.innerText = "";
+        }
+      }
+
+      document.querySelectorAll(".qdiff-btn").forEach(btn => {
+        const active = btn.dataset.qdiff === selectedQuestionDifficulty;
+        btn.className = active
+          ? "qdiff-btn px-2.5 py-1 rounded-md bg-white text-indigo-600 shadow-sm"
+          : "qdiff-btn px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900";
+      });
+    }
+
+    function toggleMoreQuestions() {
+      showAllInterviewQuestions = !showAllInterviewQuestions;
+      renderInterviewQuestionsList();
+    }
+
+    function setQuestionDifficultyFilter(filterVal) {
+      selectedQuestionDifficulty = filterVal;
+      showAllInterviewQuestions = filterVal !== "ALL";
+      renderInterviewQuestionsList();
     }
 
     function renderInterviewQuestionsSection(data) {
@@ -1271,16 +1447,20 @@
         section.classList.add("hidden");
         activeInterviewQuestions = { basic: [], intermediate: [], advanced: [] };
         activeInterviewCandidateName = "";
+        showAllInterviewQuestions = false;
+        selectedQuestionDifficulty = "ALL";
         return;
       }
 
       section.classList.remove("hidden");
       if (copyBtn) copyBtn.innerText = "Copy Questions";
+      showAllInterviewQuestions = false;
+      selectedQuestionDifficulty = "ALL";
 
       const candidateName = data.candidate_name || data.filename || "Candidate";
       const roleTitle = data.job_title || "Target Role";
       if (subtitle) {
-        subtitle.innerText = `For ${candidateName} (${roleTitle}) · Basic → Intermediate → Advanced based on resume & job description`;
+        subtitle.innerText = `For ${candidateName} (${roleTitle}) · Easy → Hard based on resume & job description`;
       }
 
       const rawQ = data?.interview_questions && typeof data.interview_questions === "object"
@@ -1288,9 +1468,9 @@
         : {};
 
       let normalized = {
-        basic: normalizeQuestionItems(rawQ.basic),
-        intermediate: normalizeQuestionItems(rawQ.intermediate),
-        advanced: normalizeQuestionItems(rawQ.advanced),
+        basic: normalizeQuestionItems(rawQ.basic, "Easy"),
+        intermediate: normalizeQuestionItems(rawQ.intermediate, "Intermediate"),
+        advanced: normalizeQuestionItems(rawQ.advanced, "Hard"),
       };
 
       const totalQuestions =
@@ -1303,40 +1483,25 @@
       activeInterviewQuestions = normalized;
       activeInterviewCandidateName = candidateName;
 
-      const hasAny =
-        normalized.basic.length + normalized.intermediate.length + normalized.advanced.length > 0;
-
-      document.getElementById("interviewQuestionsEmpty")?.classList.toggle("hidden", hasAny);
-      document.getElementById("interviewQuestionsLevels")?.classList.toggle("hidden", !hasAny);
-
-      renderQuestionLevelList("questionsBasicList", normalized.basic, "No basic questions generated.");
-      renderQuestionLevelList("questionsIntermediateList", normalized.intermediate, "No intermediate questions generated.");
-      renderQuestionLevelList("questionsAdvancedList", normalized.advanced, "No advanced questions generated.");
+      renderInterviewQuestionsList();
     }
 
     function formatQuestionsAsPlainText() {
-      const sections = [
-        { title: "BASIC", items: activeInterviewQuestions.basic || [] },
-        { title: "INTERMEDIATE", items: activeInterviewQuestions.intermediate || [] },
-        { title: "ADVANCED", items: activeInterviewQuestions.advanced || [] },
-      ];
-
+      const allOrdered = getFlattenedOrderedQuestions(activeInterviewQuestions);
       const lines = [
         `Interview Questions — ${activeInterviewCandidateName || "Candidate"}`,
         "========================================",
       ];
 
-      for (const sec of sections) {
-        lines.push("", `${sec.title}:`);
-        if (!sec.items.length) {
-          lines.push("  (None)");
-          continue;
-        }
-        sec.items.forEach((item, index) => {
-          lines.push(`  ${index + 1}. ${item.question}`);
-          lines.push(`     Why ask this? ${item.why_ask}`);
-        });
+      if (!allOrdered.length) {
+        lines.push("", "(None)");
+        return lines.join("\n");
       }
+
+      allOrdered.forEach((item, index) => {
+        lines.push("", `${index + 1}. [${item.difficulty} | ${item.skill}] ${item.question}`);
+        lines.push(`   Why ask this? ${item.why_ask}`);
+      });
 
       return lines.join("\n");
     }
